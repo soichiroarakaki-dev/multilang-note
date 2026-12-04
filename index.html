@@ -584,19 +584,19 @@
     voiceSelect.value = currentVoice();
   }
 
-  $("#targetLangSelect").addEventListener("change", (e) => {
+  const el = $("#targetLangSelect"); if (el) { el.addEventListener("change", (e) => {
     state.targetLang = e.target.value;
     persistTargetLang();
     updateLangUI();
     updateGcpStatusText();
   });
-  $("#defaultLangSelect").addEventListener("change", (e) => {
+  const el = $("#defaultLangSelect"); if (el) { el.addEventListener("change", (e) => {
     state.targetLang = e.target.value;
     persistTargetLang();
     updateLangUI();
     updateGcpStatusText();
   });
-  $("#toggleLang").addEventListener("click", () => {
+  const el = $("#toggleLang"); if (el) { el.addEventListener("click", () => {
     state.direction = state.direction === "ja-to-target" ? "target-to-ja" : "ja-to-target";
     updateLangUI();
   });
@@ -612,17 +612,17 @@
     updateGcpStatusText();
   }
 
-  $("#speedSelect").addEventListener("change", (e) => { state.settings.speed = e.target.value; persistSettings(); });
-  $("#autoSpeakToggle").addEventListener("change", (e) => { state.settings.autoSpeak = e.target.checked; persistSettings(); });
-  $("#gcpEnabledToggle").addEventListener("change", (e) => { state.settings.gcpEnabled = e.target.checked; persistSettings(); updateGcpStatusText(); });
-  $("#gcpWorkerUrlInput").addEventListener("change", (e) => { state.settings.gcpWorkerUrl = e.target.value.trim(); persistSettings(); updateGcpStatusText(); });
-  $("#gcpSecretInput").addEventListener("change", (e) => { state.settings.gcpSecret = e.target.value; persistSettings(); });
-  $("#gcpVoiceSelect").addEventListener("change", (e) => {
+  const el = $("#speedSelect"); if (el) { el.addEventListener("change", (e) => { state.settings.speed = e.target.value; persistSettings(); });
+  const el = $("#autoSpeakToggle"); if (el) { el.addEventListener("change", (e) => { state.settings.autoSpeak = e.target.checked; persistSettings(); });
+  const el = $("#gcpEnabledToggle"); if (el) { el.addEventListener("change", (e) => { state.settings.gcpEnabled = e.target.checked; persistSettings(); updateGcpStatusText(); });
+  const el = $("#gcpWorkerUrlInput"); if (el) { el.addEventListener("change", (e) => { state.settings.gcpWorkerUrl = e.target.value.trim(); persistSettings(); updateGcpStatusText(); });
+  const el = $("#gcpSecretInput"); if (el) { el.addEventListener("change", (e) => { state.settings.gcpSecret = e.target.value; persistSettings(); });
+  const el = $("#gcpVoiceSelect"); if (el) { el.addEventListener("change", (e) => {
     state.settings.gcpVoiceByLang[state.targetLang] = e.target.value;
     persistSettings();
     updateGcpStatusText();
   });
-  $("#gcpTestBtn").addEventListener("click", () => {
+  const el = $("#gcpTestBtn"); if (el) { el.addEventListener("click", () => {
     unlockSpeech();
     const samples = { "zh-TW": "你好，這是測試。", en: "Hello, this is a test.", vi: "Xin chào, đây là bản thử nghiệm.", my: "မင်္ဂလာပါ၊ ဒါက စမ်းသပ်မှုပါ။" };
     speakText(samples[state.targetLang] || LANGUAGES[state.targetLang].label);
@@ -645,7 +645,7 @@
     }
   }
 
-  $("#clearHistoryBtn").addEventListener("click", () => {
+  const el = $("#clearHistoryBtn"); if (el) { el.addEventListener("click", () => {
     state.history = [];
     persistHistory();
     renderHistory();
@@ -706,7 +706,7 @@
       list.appendChild(div);
     });
   }
-  $("#historySearch").addEventListener("input", renderHistory);
+  const el = $("#historySearch"); if (el) { el.addEventListener("input", renderHistory);
 
   function renderFavorites() {
     const list = $("#favoritesList");
@@ -766,7 +766,7 @@
     btn.addEventListener("click", () => switchImageSubtab(btn.dataset.subtab));
   });
 
-  $("#imageFileInput").addEventListener("change", (e) => {
+  const el = $("#imageFileInput"); if (el) { el.addEventListener("change", (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length > 8) {
       showToast("最大8個までのファイルを選択できます");
@@ -853,7 +853,7 @@
     });
   }
 
-  $("#analyzeBtn").addEventListener("click", async () => {
+  const el = $("#analyzeBtn"); if (el) { el.addEventListener("click", async () => {
     if (state.selectedImages.length === 0) return;
 
     if (!state.settings.gcpWorkerUrl) {
@@ -998,21 +998,21 @@
     }
   }
 
-  $("#translateBtn").addEventListener("click", runTranslate);
-  $("#inputText").addEventListener("keydown", (e) => {
+  const el = $("#translateBtn"); if (el) { el.addEventListener("click", runTranslate);
+  const el = $("#inputText"); if (el) { el.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runTranslate();
   });
-  $("#copyBtn").addEventListener("click", async () => {
+  const el = $("#copyBtn"); if (el) { el.addEventListener("click", async () => {
     if (!state.lastResult) return;
     try { await navigator.clipboard.writeText(state.lastResult.targetText); showToast("コピーしました"); }
     catch (e) { showToast("コピーできませんでした"); }
   });
-  $("#favBtn").addEventListener("click", () => {
+  const el = $("#favBtn"); if (el) { el.addEventListener("click", () => {
     if (!state.lastResult) return;
     addFavorite({ targetLang: state.lastResult.targetLang, targetText: state.lastResult.targetText, meaningJa: state.lastResult.meaningJa });
     showToast("お気に入りに追加しました");
   });
-  $("#speakBtn").addEventListener("click", () => {
+  const el = $("#speakBtn"); if (el) { el.addEventListener("click", () => {
     if (state.lastResult) speakText(state.lastResult.targetText);
   });
 
