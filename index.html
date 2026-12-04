@@ -191,6 +191,37 @@
   .switch input:checked + .track::before { transform: translateX(18px); }
   .settings-note { font-size: 11.5px; color: var(--text-muted); line-height: 1.7; padding: 2px 4px; }
 
+  /* --- 画像パネル --- */
+  .image-tabs { display: flex; gap: 10px; padding: 14px; border-bottom: 1px solid var(--border); }
+  .image-tabs button { flex: 1; padding: 10px; border: none; background: var(--surface-2); color: var(--text-muted); border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .image-tabs button.active { background: var(--accent); color: #fff; }
+  .image-upload { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .file-input-wrapper { position: relative; }
+  .file-input-wrapper input[type="file"] { display: none; }
+  .file-input-label {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 20px; border: 2px dashed var(--border); border-radius: 11px;
+    background: var(--surface-2); cursor: pointer; color: var(--text-muted); font-size: 13px; transition: all .15s;
+  }
+  .file-input-label:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+  .image-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px; }
+  .image-preview-item { position: relative; width: 100%; padding-bottom: 100%; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+  .image-preview-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .image-preview-item .remove-btn {
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(0,0,0,0.6); border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .image-info { font-size: 12px; color: var(--text-muted); padding: 0 4px; }
+  .analyze-btn { width: 100%; }
+  .image-result-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .image-result-item { padding: 12px; border: 1px solid var(--border); border-radius: 9px; display: flex; flex-direction: column; gap: 8px; }
+  .image-result-item .filename { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .image-result-item .lang-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); padding: 4px 8px; background: var(--surface-2); border-radius: 6px; width: fit-content; }
+  .image-result-item .result-ja, .image-result-item .result-target { font-size: 13px; line-height: 1.6; }
+  .image-result-item .result-ja { color: var(--text-muted); font-style: italic; }
+  .image-result-item .result-target { color: var(--text); font-weight: 600; }
+  .places-view { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
   /* --- 下部ナビ --- */
   nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 5; }
   nav.bottom .inner { width: 100%; max-width: 560px; display: flex; }
@@ -271,7 +302,42 @@
       <div id="favoritesList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </section>
 
-    <!-- ④ 設定 -->
+    <!-- ④ 画像 -->
+    <section class="panel" id="panel-image" hidden>
+      <div class="card">
+        <div class="image-tabs">
+          <button class="image-subtab-btn active" data-subtab="analyze">解析する</button>
+          <button class="image-subtab-btn" data-subtab="places">保存した場所</button>
+        </div>
+
+        <div id="analyze-view" class="image-upload">
+          <div class="file-input-wrapper">
+            <input type="file" id="imageFileInput" accept="image/*,video/*" multiple>
+            <label for="imageFileInput" class="file-input-label">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span>画像またはビデオを選択（最大8個、合計10MB）</span>
+            </label>
+          </div>
+
+          <div id="previewContainer" style="display:none;">
+            <div class="image-info" id="imageInfo"></div>
+            <div class="image-preview-grid" id="previewGrid"></div>
+            <button class="primary analyze-btn" id="analyzeBtn">解析する</button>
+          </div>
+        </div>
+
+        <div id="result-view" class="image-result-card" style="display:none;">
+          <button class="pill" id="backBtn" style="align-self:flex-start;">← 戻る</button>
+          <div id="analysisResults"></div>
+        </div>
+
+        <div id="places-view" class="places-view" style="display:none;">
+          <div class="empty-state">保存した場所はまだありません。画像を解析して場所を保存してください。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 設定 -->
     <section class="panel" id="panel-settings" hidden>
       <div class="settings-group">
         <div class="label">対象言語</div>
@@ -387,6 +453,10 @@
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7-5.4-4.7 7.1-.6z"/></svg>
         <span>お気に入り</span>
       </button>
+      <button class="tab-btn" data-tab="image">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span>画像</span>
+      </button>
       <button class="tab-btn" data-tab="settings">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         <span>設定</span>
@@ -398,9 +468,8 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-  (function () {
-    "use strict";
+(function () {
+  "use strict";
 
   /* ============ 対応言語（Worker側 LANGUAGES と対応させること） ============ */
   const LANGUAGES = {
@@ -431,7 +500,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   /* ============ 状態・永続化（localStorage） ============ */
   const state = {
-    direction: "ja-to-target", // "ja-to-target" | "target-to-ja"
+    direction: "ja-to-target",
     targetLang: "zh-TW",
     history: [],
     favorites: [],
@@ -441,6 +510,7 @@ document.addEventListener("DOMContentLoaded", function () {
       gcpVoiceByLang: {},
     },
     lastResult: null,
+    selectedImages: [],
   };
 
   function loadLocal(key, fallback) {
@@ -472,13 +542,17 @@ document.addEventListener("DOMContentLoaded", function () {
   /* ============ UI ============ */
   const $ = (id) => document.getElementById(id);
   const tabs = document.querySelectorAll(".tab-btn");
-  const panels = { translate: $("#panel-translate"), history: $("#panel-history"), favorites: $("#panel-favorites"), settings: $("#panel-settings") };
+  const panels = { translate: $("#panel-translate"), history: $("#panel-history"), favorites: $("#panel-favorites"), image: $("#panel-image"), settings: $("#panel-settings") };
 
   tabs.forEach((btn) => {
     btn.addEventListener("click", () => {
       tabs.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       Object.entries(panels).forEach(([key, el]) => { if (el) el.hidden = key !== btn.dataset.tab; });
+      if (btn.dataset.tab === "image") {
+        // 画像パネル表示時、デフォルトで「解析する」ビューを表示
+        switchImageSubtab("analyze");
+      }
     });
   });
 
@@ -500,7 +574,6 @@ document.addEventListener("DOMContentLoaded", function () {
     $("#inputText").placeholder = jaActive ? "日本語を入力…" : (lang.label + "を入力…");
     $("#loadingLabel").textContent = (jaActive ? lang.label : "日本語") + "に翻訳しています…";
 
-    // 音声の種類セレクトを、選択中の言語のボイス一覧に差し替える
     const voiceSelect = $("#gcpVoiceSelect");
     voiceSelect.innerHTML = "";
     lang.voices.forEach((v) => {
@@ -558,7 +631,6 @@ document.addEventListener("DOMContentLoaded", function () {
   function updateGcpStatusText() {
     const el = $("#gcpStatusText");
     const lang = LANGUAGES[state.targetLang];
-    // ✅ ミャンマー語は音読さん API で対応済み
     if (state.targetLang === "my") {
       el.textContent = "✅ ミャンマー語：音読さん API で対応済み";
       el.className = "voice-status on";
@@ -672,6 +744,193 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  /* ============ 画像解析 ============ */
+  let currentImageSubtab = "analyze";
+
+  function switchImageSubtab(subtab) {
+    currentImageSubtab = subtab;
+    document.querySelectorAll(".image-subtab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.subtab === subtab);
+    });
+
+    const analyzeView = document.getElementById("analyze-view");
+    const resultView = document.getElementById("result-view");
+    const placesView = document.getElementById("places-view");
+
+    analyzeView.style.display = subtab === "analyze" ? "flex" : "none";
+    resultView.style.display = "none";
+    placesView.style.display = subtab === "places" ? "flex" : "none";
+  }
+
+  document.querySelectorAll(".image-subtab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchImageSubtab(btn.dataset.subtab));
+  });
+
+  $("#imageFileInput").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 8) {
+      showToast("最大8個までのファイルを選択できます");
+      return;
+    }
+    let totalSize = 0;
+    for (const file of files) {
+      totalSize += file.size;
+    }
+    if (totalSize > 10 * 1024 * 1024) {
+      showToast("合計ファイルサイズが10MBを超えています");
+      return;
+    }
+    state.selectedImages = files;
+    renderImagePreviews();
+  });
+
+  function renderImagePreviews() {
+    const container = document.getElementById("previewContainer");
+    const grid = document.getElementById("previewGrid");
+    const info = document.getElementById("imageInfo");
+
+    if (state.selectedImages.length === 0) {
+      container.style.display = "none";
+      return;
+    }
+
+    container.style.display = "block";
+    info.textContent = `${state.selectedImages.length}個のファイルを選択しました`;
+    grid.innerHTML = "";
+
+    state.selectedImages.forEach((file, idx) => {
+      const item = document.createElement("div");
+      item.className = "image-preview-item";
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.createElement("img");
+        img.src = e.target.result;
+        item.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.className = "remove-btn";
+      removeBtn.innerHTML = "✕";
+      removeBtn.addEventListener("click", () => {
+        state.selectedImages.splice(idx, 1);
+        renderImagePreviews();
+      });
+      item.appendChild(removeBtn);
+      grid.appendChild(item);
+    });
+  }
+
+  async function resizeImageForAPI(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.width, height = img.height;
+          if (width > 2000) {
+            height = Math.round((height * 2000) / width);
+            width = 2000;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => {
+            const reader2 = new FileReader();
+            reader2.onload = (e2) => {
+              const base64 = e2.target.result.split(",")[1];
+              resolve(base64);
+            };
+            reader2.readAsDataURL(blob);
+          }, "image/jpeg", 0.9);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $("#analyzeBtn").addEventListener("click", async () => {
+    if (state.selectedImages.length === 0) return;
+
+    if (!state.settings.gcpWorkerUrl) {
+      showToast("Workerのプロキシ URLが設定されていません。設定画面で入力してください。");
+      return;
+    }
+
+    $("#analyzeBtn").disabled = true;
+    showToast("画像を処理しています…");
+
+    try {
+      const imageBase64Array = [];
+      for (const file of state.selectedImages) {
+        const base64 = await resizeImageForAPI(file);
+        imageBase64Array.push(base64);
+      }
+
+      const headers = { "Content-Type": "application/json" };
+      if (state.settings.gcpSecret) headers["X-App-Secret"] = state.settings.gcpSecret;
+      const base = state.settings.gcpWorkerUrl.replace(/\/+$/, "");
+
+      const resp = await fetch(base + "/analyze", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          images: imageBase64Array,
+          targetLang: state.targetLang,
+        }),
+      });
+
+      if (!resp.ok) {
+        let detail = "";
+        try { detail = (await resp.json()).error || ""; } catch (e) {}
+        throw new Error("解析サーバーからエラーが返されました（" + resp.status + (detail ? "：" + detail : "") + "）");
+      }
+
+      const data = await resp.json();
+      displayAnalysisResults(data);
+    } catch (e) {
+      showToast(e.message || "画像解析に失敗しました");
+    } finally {
+      $("#analyzeBtn").disabled = false;
+    }
+  });
+
+  function displayAnalysisResults(data) {
+    const analyzeView = document.getElementById("analyze-view");
+    const resultView = document.getElementById("result-view");
+    analyzeView.style.display = "none";
+    resultView.style.display = "block";
+
+    const resultsDiv = document.getElementById("analysisResults");
+    resultsDiv.innerHTML = "";
+
+    if (data.results && Array.isArray(data.results)) {
+      data.results.forEach((result, idx) => {
+        const item = document.createElement("div");
+        item.className = "card image-result-item";
+
+        const filename = state.selectedImages[idx] ? state.selectedImages[idx].name : `Image ${idx + 1}`;
+        item.innerHTML = `
+          <div class="filename">${escapeHtml(filename)}</div>
+          <div class="lang-badge">
+            <span>${state.targetLang}</span>
+          </div>
+          <div class="result-ja">日本語：${escapeHtml(result.meaningJa || "")}</div>
+          <div class="result-target">${LANGUAGES[state.targetLang].label}：${escapeHtml(result.resultText || "")}</div>
+        `;
+        resultsDiv.appendChild(item);
+      });
+    }
+  }
+
+  document.getElementById("backBtn").addEventListener("click", () => {
+    document.getElementById("analyze-view").style.display = "flex";
+    document.getElementById("result-view").style.display = "none";
+  });
+
   /* ============ 翻訳（Cloudflare Worker経由） ============ */
   async function translateWithProxy(text, targetLang, direction) {
     if (!state.settings.gcpWorkerUrl) {
@@ -699,9 +958,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const text = $("#inputText").value.trim();
     if (!text) return;
 
-    // クリックという「操作の直後」のうちに無音発話を行い、
-    // このあとの非同期処理（翻訳API呼び出し）を挟んでも
-    // 自動読み上げが "not-allowed" でブロックされないようにする。
     unlockSpeech();
 
     $("#translateBtn").disabled = true;
@@ -763,7 +1019,7 @@ document.addEventListener("DOMContentLoaded", function () {
       u.volume = 0;
       speechSynthesis.speak(u);
       speechSynthesis.cancel();
-    } catch (e) { /* 無視 */ }
+    } catch (e) {}
     speechUnlocked = true;
   }
   document.addEventListener("pointerdown", unlockSpeech, { once: true });
@@ -793,7 +1049,6 @@ document.addEventListener("DOMContentLoaded", function () {
       if (ok) return;
       showToast("高品質音声への接続に失敗したため、端末内蔵の音声で再生します。");
     }
-    // ✅ ミャンマー語は Web Speech API 未対応のため、明示的に警告
     if (state.targetLang === "my") {
       showToast("ミャンマー語は高品質音声での再生のみ対応しています。");
       return;
@@ -801,7 +1056,6 @@ document.addEventListener("DOMContentLoaded", function () {
     speakWithBrowser(text);
   }
 
-  // --- Google Cloud Text-to-Speech（プロキシ経由） ---
   async function speakWithGcp(text) {
     try {
       const rate = state.settings.speed === "slow" ? 0.75 : state.settings.speed === "fast" ? 1.25 : 1.0;
@@ -831,7 +1085,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  // --- 端末内蔵の音声（Web Speech API・無料） ---
   function speakWithBrowser(text) {
     if (!("speechSynthesis" in window)) {
       showToast("この端末では音声読み上げが利用できません。");
@@ -863,11 +1116,10 @@ document.addEventListener("DOMContentLoaded", function () {
   renderHistory();
   renderFavorites();
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => { /* 登録できない環境は無視 */ });
-      });
-    }
-  })();
-});
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+})();
 </script>
