@@ -757,9 +757,9 @@
     const resultView = document.getElementById("result-view");
     const placesView = document.getElementById("places-view");
 
-    analyzeView.style.display = subtab === "analyze" ? "flex" : "none";
-    resultView.style.display = "none";
-    placesView.style.display = subtab === "places" ? "flex" : "none";
+    if (analyzeView) analyzeView.style.display = subtab === "analyze" ? "flex" : "none";
+    if (resultView) resultView.style.display = "none";
+    if (placesView) placesView.style.display = subtab === "places" ? "flex" : "none";
   }
 
   document.querySelectorAll(".image-subtab-btn").forEach(btn => {
@@ -788,6 +788,7 @@
     const container = document.getElementById("previewContainer");
     const grid = document.getElementById("previewGrid");
     const info = document.getElementById("imageInfo");
+    if (!container || !grid || !info) return;
 
     if (state.selectedImages.length === 0) {
       container.style.display = "none";
@@ -901,10 +902,10 @@
   function displayAnalysisResults(data) {
     const analyzeView = document.getElementById("analyze-view");
     const resultView = document.getElementById("result-view");
+    const resultsDiv = document.getElementById("analysisResults");
+    if (!analyzeView || !resultView || !resultsDiv) return;
     analyzeView.style.display = "none";
     resultView.style.display = "block";
-
-    const resultsDiv = document.getElementById("analysisResults");
     resultsDiv.innerHTML = "";
 
     if (data.results && Array.isArray(data.results)) {
@@ -926,10 +927,15 @@
     }
   }
 
-  document.getElementById("backBtn").addEventListener("click", () => {
-    document.getElementById("analyze-view").style.display = "flex";
-    document.getElementById("result-view").style.display = "none";
-  });
+  const backBtn = document.getElementById("backBtn");
+  if (backBtn) {
+    backBtn.addEventListener("click", () => {
+      const analyzeView = document.getElementById("analyze-view");
+      const resultView = document.getElementById("result-view");
+      if (analyzeView) analyzeView.style.display = "flex";
+      if (resultView) resultView.style.display = "none";
+    });
+  }
 
   /* ============ 翻訳（Cloudflare Worker経由） ============ */
   async function translateWithProxy(text, targetLang, direction) {
